@@ -1,0 +1,24 @@
+networks:
+  cerberus:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+services:
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    hostname: pihole
+    environment:
+      TZ: ${TZ}
+      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD}
+      FTLCONF_dns_upstreams: ${PIHOLE_UPSTREAM}
+      FTLCONF_dns_listeningMode: ALL
+    volumes:
+      - ./data/pihole:/etc/pihole
+    ports:
+      - "${HOST_IP}:53:53/tcp"
+      - "${HOST_IP}:53:53/udp"
+      - "${HOST_IP}:8080:80/tcp"
+    networks:
+      cerberus: { ipv4_address: 172.30.0.2 }
+    restart: unless-stopped
