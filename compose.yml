@@ -1,24 +1,43 @@
+name: cerberus
+
 networks:
   cerberus:
+    name: cerberus
+    driver: bridge
     ipam:
       config:
-        - subnet: 172.30.0.0/24
+        - subnet: ${NETWORK_SUBNET}
+
 services:
+  unbound:
+    image: ${UNBOUND_IMAGE}
+    container_name: unbound
+    hostname: unbound
+    volumes:
+      - ./data/unbound:/etc/unbound/custom.conf.d:ro
+    networks:
+      cerberus:
+        ipv4_address: ${UNBOUND_IPV4}
+    restart: unless-stopped
+
   pihole:
-    image: pihole/pihole:latest
+    image: ${PIHOLE_IMAGE}
     container_name: pihole
     hostname: pihole
+    depends_on:
+      - unbound
     environment:
       TZ: ${TZ}
       FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD}
-      FTLCONF_dns_upstreams: ${PIHOLE_UPSTREAM}
+      FTLCONF_dns_upstreams: ${UNBOUND_IPV4}#${UNBOUND_PORT}
       FTLCONF_dns_listeningMode: ALL
     volumes:
       - ./data/pihole:/etc/pihole
     ports:
-      - "${HOST_IP}:53:53/tcp"
-      - "${HOST_IP}:53:53/udp"
-      - "${HOST_IP}:8080:80/tcp"
+      - "${HOST_IP}:${PIHOLE_DNS_PORT}:53/tcp"
+      - "${HOST_IP}:${PIHOLE_DNS_PORT}:53/udp"
+      - "${HOST_IP}:${PIHOLE_WEB_PORT}:80/tcp"
     networks:
-      cerberus: { ipv4_address: 172.30.0.2 }
+      cerberus:
+        ipv4_address: ${PIHOLE_IPV4}
     restart: unless-stopped
